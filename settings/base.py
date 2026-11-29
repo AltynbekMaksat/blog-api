@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 from decouple import config
@@ -20,18 +21,18 @@ from django.utils.translation import gettext_lazy as _
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-
-
-# SECURITY WARNING: don't run with debug turned on in production!
+# Security settings
 
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
 ]
+
+SECRET_KEY = config(
+    "BLOG_SECRET_KEY",
+    default="django-insecure-blog-api-local-development-key-2026",
+)
+
 
 # Application definition
 
@@ -82,7 +83,6 @@ WSGI_APPLICATION = "settings.wsgi.application"
 
 
 # Database
-# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
 DATABASES = {
     "default": {
@@ -93,26 +93,36 @@ DATABASES = {
 
 
 # Password validation
-# https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "UserAttributeSimilarityValidator"
+        ),
     },
     {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "MinimumLengthValidator"
+        ),
     },
     {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "CommonPasswordValidator"
+        ),
     },
     {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "NumericPasswordValidator"
+        ),
     },
 ]
 
 
 # Internationalization
-# https://docs.djangoproject.com/en/4.2/topics/i18n/
 
 LANGUAGE_CODE = "en-us"
 
@@ -123,25 +133,45 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/4.2/howto/static-files/
+# Static files
 
 STATIC_URL = "static/"
 
+
 # Default primary key field type
-# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# Custom user model
+
 AUTH_USER_MODEL = "auths.User"
 
 
-SECRET_KEY = config(
-    "BLOG_SECRET_KEY",
-    default="django-insecure-blog-api-local-development-key-2026",
-)
+# Django REST Framework
 
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+
+# JWT settings
+
+ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
+REFRESH_TOKEN_LIFETIME = timedelta(days=1)
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": ACCESS_TOKEN_LIFETIME,
+    "REFRESH_TOKEN_LIFETIME": REFRESH_TOKEN_LIFETIME,
+}
+
+
+# Django Unfold
 
 UNFOLD = {
     "SITE_TITLE": "Blog API Administration",
@@ -230,7 +260,9 @@ UNFOLD = {
                 "title": _("Users & Access"),
                 "separator": True,
                 "collapsible": True,
-                "permission": ("settings.unfold_callback.superuser_permission"),
+                "permission": (
+                    "settings.unfold_callback.superuser_permission"
+                ),
                 "items": [
                     {
                         "title": _("Users"),
@@ -242,3 +274,18 @@ UNFOLD = {
         ],
     },
 }
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": config(
+            "BLOG_REDIS_URL",
+            default="redis://127.0.0.1:6379/0",
+        ),
+    },
+}
+
+CELERY_BROKER_URL = config(
+    "BLOG_REDIS_URL",
+    default="redis://127.0.0.1:6379/0",
+)
